@@ -63,7 +63,7 @@ export const InputCard: React.FC<InputCardProps> = ({
             className="w-full rounded-xl bg-[#0b111e] border border-slate-800 focus:border-cyan-400/60 focus:outline-none p-3.5 text-sm text-slate-100 placeholder:text-slate-500"
           />
           <p className="text-[11px] text-slate-400">
-            Ek time par sirf ek hi question enter karein.
+            Enter only one question at a time
           </p>
         </div>
       ) : (
