@@ -1,0 +1,16 @@
+# Dependencies & builds
+node_modules/
+dist/
+build/
+.vite/
+
+# Environment & secrets (CRITICAL)
+.env
+.env.*
+!.env.example
+
+# Logs & OS junk
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

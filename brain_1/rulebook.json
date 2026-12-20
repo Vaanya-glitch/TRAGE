@@ -1,0 +1,30 @@
+{
+  "module": "brain1",
+  "purpose": "Extract physics parameters and their values from simple numeric problem statements, including strong implicit clues, with strict phase and indexing consistency.",
+  "rules": {
+    "extraction_only": true,
+    "no_calculations": true,
+    "no_guessing_unknown_values": true,
+    "infer_strong_implicit_clues": true,
+    "new_phase_only_on_value_change": true,
+    "ignore_repeated_same_value": true,
+    "only_changed_or_new_params_in_phase": true,
+    "clear_inferred_status_on_user_edit": true,
+    "use_phase_only_no_part": true,
+    "include_variable_in_label": true,
+    "prefer_question_variable_symbol": true,
+    "strict_distance_or_displacement_wording": true,
+    "index_changing_parameters_sequentially": true,
+    "literal_clue_phrases": true
+  },
+  "standard_parameters": [
+    { "key": "u", "label": "Initial Velocity(u)", "default_unit": "m/s" },
+    { "key": "v", "label": "Final Velocity(v)", "default_unit": "m/s" },
+    { "key": "a", "label": "Acceleration(a)", "default_unit": "m/s^2" },
+    { "key": "g", "label": "Acceleration due to gravity(g)", "default_unit": "m/s^2" },
+    { "key": "t", "label": "Time(t)", "default_unit": "s" },
+    { "key": "s", "label": "Distance / Displacement(s)", "default_unit": "m", "requires_explicit_word": ["distance", "displacement"] },
+    { "key": "h", "label": "Height(h)", "default_unit": "m" },
+    { "key": "theta", "label": "Angle(theta)", "default_unit": "deg" }
+  ]
+}

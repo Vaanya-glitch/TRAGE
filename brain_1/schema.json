@@ -1,0 +1,43 @@
+{
+  "type": "object",
+  "required": ["phases", "inferredItems"],
+  "properties": {
+    "phases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["phase", "parameters"],
+        "properties": {
+          "phase": { "type": "integer" },
+          "parameters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["key", "label", "value", "unit"],
+              "properties": {
+                "key": { "type": "string" },
+                "label": { "type": "string" },
+                "value": { "type": ["number", "string"] },
+                "unit": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "inferredItems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["phase", "key", "value", "unit", "clue"],
+        "properties": {
+          "phase": { "type": "integer" },
+          "key": { "type": "string" },
+          "value": { "type": ["number", "string"] },
+          "unit": { "type": "string" },
+          "clue": { "type": "string" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,147 @@
+[
+  {
+    "id": "case_1_simple_acceleration",
+    "question": "A car starts from rest and accelerates uniformly at 3 m/s^2 for 6 s. Find its final velocity and the distance covered during this time.",
+    "expected": {
+      "phases": [
+        {
+          "phase": 1,
+          "parameters": [
+            { "key": "u", "label": "Initial Velocity(u)", "value": 0, "unit": "m/s" },
+            { "key": "a", "label": "Acceleration(a)", "value": 3, "unit": "m/s^2" },
+            { "key": "t", "label": "Time(t)", "value": 6, "unit": "s" }
+          ]
+        }
+      ],
+      "inferredItems": [
+        {
+          "phase": 1,
+          "key": "u",
+          "label": "Initial Velocity(u)",
+          "value": 0,
+          "unit": "m/s",
+          "clue": "starts from rest"
+        }
+      ]
+    }
+  },
+  {
+    "id": "case_2_braking_to_rest",
+    "question": "A cyclist moving at 12 m/s applies brakes and comes to rest in 4 s with uniform retardation. Find the acceleration and stopping distance.",
+    "expected": {
+      "phases": [
+        {
+          "phase": 1,
+          "parameters": [
+            { "key": "u", "label": "Initial Velocity(u)", "value": 12, "unit": "m/s" },
+            { "key": "v", "label": "Final Velocity(v)", "value": 0, "unit": "m/s" },
+            { "key": "t", "label": "Time(t)", "value": 4, "unit": "s" }
+          ]
+        }
+      ],
+      "inferredItems": [
+        {
+          "phase": 1,
+          "key": "v",
+          "label": "Final Velocity(v)",
+          "value": 0,
+          "unit": "m/s",
+          "clue": "comes to rest"
+        }
+      ]
+    }
+  },
+  {
+    "id": "case_3_two_phase_motion",
+    "question": "A train starts from rest, accelerates uniformly at 2 m/s^2 for 10 s, and then moves at a constant speed for 15 s. Find the total distance covered.",
+    "expected": {
+      "phases": [
+        {
+          "phase": 1,
+          "parameters": [
+            { "key": "u", "label": "Initial Velocity(u)", "value": 0, "unit": "m/s" },
+            { "key": "a1", "label": "Acceleration(a1)", "value": 2, "unit": "m/s^2" },
+            { "key": "t", "label": "Time(t)", "value": 10, "unit": "s" }
+          ]
+        },
+        {
+          "phase": 2,
+          "parameters": [
+            { "key": "a2", "label": "Acceleration(a2)", "value": 0, "unit": "m/s^2" },
+            { "key": "t", "label": "Time(t)", "value": 15, "unit": "s" }
+          ]
+        }
+      ],
+      "inferredItems": [
+        {
+          "phase": 1,
+          "key": "u",
+          "label": "Initial Velocity(u)",
+          "value": 0,
+          "unit": "m/s",
+          "clue": "starts from rest"
+        },
+        {
+          "phase": 2,
+          "key": "a2",
+          "label": "Acceleration(a2)",
+          "value": 0,
+          "unit": "m/s^2",
+          "clue": "constant speed"
+        }
+      ]
+    }
+  },
+  {
+    "id": "case_4_free_fall",
+    "question": "A stone is dropped from the top of a building 45 m high. Taking g = 10 m/s^2, find the time it takes to hit the ground and its velocity just before impact.",
+    "expected": {
+      "phases": [
+        {
+          "phase": 1,
+          "parameters": [
+            { "key": "u", "label": "Initial Velocity(u)", "value": 0, "unit": "m/s" },
+            { "key": "h", "label": "Height(h)", "value": 45, "unit": "m" },
+            { "key": "g", "label": "Acceleration due to gravity(g)", "value": 10, "unit": "m/s^2" }
+          ]
+        }
+      ],
+      "inferredItems": [
+        {
+          "phase": 1,
+          "key": "u",
+          "label": "Initial Velocity(u)",
+          "value": 0,
+          "unit": "m/s",
+          "clue": "dropped"
+        }
+      ]
+    }
+  },
+  {
+    "id": "case_5_vertical_throw_upward",
+    "question": "A ball is thrown vertically upward with an initial speed of 20 m/s. Taking g = 10 m/s^2, find the maximum height reached and the time taken to reach the highest point.",
+    "expected": {
+      "phases": [
+        {
+          "phase": 1,
+          "parameters": [
+            { "key": "u", "label": "Initial Velocity(u)", "value": 20, "unit": "m/s" },
+            { "key": "g", "label": "Acceleration due to gravity(g)", "value": 10, "unit": "m/s^2" },
+            { "key": "v", "label": "Final Velocity(v)", "value": 0, "unit": "m/s" }
+          ]
+        }
+      ],
+      "inferredItems": [
+        {
+          "phase": 1,
+          "key": "v",
+          "label": "Final Velocity(v)",
+          "value": 0,
+          "unit": "m/s",
+          "clue": "highest point"
+        }
+      ]
+    }
+  }
+]
