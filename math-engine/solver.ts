@@ -173,6 +173,14 @@ export function solveLinear1D(
       xSub = r1.xEnd;
       vSub = r1.vEnd;
 
+      events.push({
+        id: `turn_${phase.id}_${tSub.toFixed(3)}`,
+        kind: 'turning_point',
+        t: tSub,
+        pos: { x: xSub, y: 0 },
+        label: `Turning point (t = ${tSub.toFixed(2)} s)`,
+      });
+
       const r2 = integrate1DSubInterval(
         vSub,
         a,
@@ -250,6 +258,148 @@ export function solveLinear1D(
   };
 }
 
+export function solveMotion2D(
+  body: BodyInput,
+  sampleStep = 0.05
+): SolverOutput {
+  const phases: SolvedPhase[] = [];
+  const samples: MotionSample[] = [];
+  const events: KinematicsEvent[] = [];
+
+  const originPos: Vec2 = { ...body.initialPosition };
+  let tCursor = 0;
+  let posCursor: Vec2 = { ...originPos };
+  let velCursor: Vec2 = {
+    ...(body.phases[0]?.initialVelocity ?? { x: 0, y: 0 }),
+  };
+  let cumDistance = 0;
+
+  const firstAcc: Vec2 = {
+    ...(body.phases[0]?.acceleration ?? { x: 0, y: 0 }),
+  };
+
+  samples.push({
+    t: 0,
+    pos: { ...posCursor },
+    vel: { ...velCursor },
+    acc: firstAcc,
+    speed: norm(velCursor),
+    cumulativeDistance: 0,
+    cumulativeDisplacement: { x: 0, y: 0 },
+    phaseIndex: 0,
+    alignment: computeAlignment(velCursor, firstAcc),
+  });
+
+  body.phases.forEach((phase, idx) => {
+    const dt = Math.max(0, phase.duration);
+    const acc: Vec2 = { ...phase.acceleration };
+    const u: Vec2 = phase.initialVelocity
+      ? { ...phase.initialVelocity }
+      : { ...velCursor };
+
+    const tStart = tCursor;
+    const posStart = { ...posCursor };
+    const velStart = { ...u };
+
+    if (idx > 0) {
+      events.push({
+        id: `phase_${phase.id}_${tStart.toFixed(3)}`,
+        kind: 'phase_switch',
+        t: tStart,
+        pos: { ...posStart },
+        label: phase.label ?? `Phase ${idx + 1}`,
+      });
+    }
+
+    const step = Math.max(1e-4, sampleStep);
+    const steps = dt > 0 ? Math.max(1, Math.ceil(dt / step)) : 0;
+    let prevPos = { ...posStart };
+    let phaseDist = 0;
+
+    for (let i = 1; i <= steps; i++) {
+      const localT = i === steps ? dt : (i / steps) * dt;
+      const t = tStart + localT;
+      const pos: Vec2 = {
+        x: posStart.x + u.x * localT + 0.5 * acc.x * localT * localT,
+        y: posStart.y + u.y * localT + 0.5 * acc.y * localT * localT,
+      };
+      const vel: Vec2 = {
+        x: u.x + acc.x * localT,
+        y: u.y + acc.y * localT,
+      };
+
+      const segDist = Math.hypot(pos.x - prevPos.x, pos.y - prevPos.y);
+      phaseDist += segDist;
+      cumDistance += segDist;
+      prevPos = { ...pos };
+
+      samples.push({
+        t,
+        pos,
+        vel,
+        acc,
+        speed: norm(vel),
+        cumulativeDistance: cumDistance,
+        cumulativeDisplacement: {
+          x: pos.x - originPos.x,
+          y: pos.y - originPos.y,
+        },
+        phaseIndex: idx,
+        alignment: computeAlignment(vel, acc),
+      });
+    }
+
+    const posEnd: Vec2 = {
+      x: posStart.x + u.x * dt + 0.5 * acc.x * dt * dt,
+      y: posStart.y + u.y * dt + 0.5 * acc.y * dt * dt,
+    };
+    const velEnd: Vec2 = {
+      x: u.x + acc.x * dt,
+      y: u.y + acc.y * dt,
+    };
+
+    phases.push({
+      id: phase.id,
+      index: idx,
+      tStart,
+      tEnd: tStart + dt,
+      posStart,
+      posEnd,
+      velStart,
+      velEnd,
+      acc,
+      distance: phaseDist,
+      displacement: {
+        x: posEnd.x - posStart.x,
+        y: posEnd.y - posStart.y,
+      },
+      label: phase.label,
+      colorToken: phase.colorToken,
+    });
+
+    tCursor = tStart + dt;
+    posCursor = posEnd;
+    velCursor = velEnd;
+  });
+
+  const lastSample = samples[samples.length - 1];
+
+  return {
+    phases,
+    samples,
+    events,
+    totals: {
+      totalTime: tCursor,
+      totalDistance: lastSample ? lastSample.cumulativeDistance : cumDistance,
+      totalDisplacement: {
+        x: posCursor.x - originPos.x,
+        y: posCursor.y - originPos.y,
+      },
+      finalVelocity: { ...velCursor },
+    },
+  };
+}
+
 export function solveProjectile2D(
   body: BodyInput,
   gravity = 9.81,
@@ -257,7 +407,10 @@ export function solveProjectile2D(
 ): SolverOutput {
   const firstPhase = body.phases[0];
   const uVec: Vec2 = firstPhase?.initialVelocity ?? { x: 0, y: 0 };
-  const acc: Vec2 = { x: firstPhase?.acceleration.x ?? 0, y: -Math.abs(gravity) };
+  const acc: Vec2 = {
+    x: firstPhase?.acceleration.x ?? 0,
+    y: -Math.abs(gravity),
+  };
   const origin: Vec2 = { ...body.initialPosition };
 
   const tPeak = acc.y < -EPS && uVec.y > EPS ? -uVec.y / acc.y : 0;

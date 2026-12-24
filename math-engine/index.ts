@@ -3,7 +3,11 @@ import {
   transformSolverOutputToFrame,
 } from './frameTransform';
 import { planScene } from './scenePlanner';
-import { solveLinear1D, solveProjectile2D } from './solver';
+import {
+  solveLinear1D,
+  solveMotion2D,
+  solveProjectile2D,
+} from './solver';
 import type {
   BodyInput,
   Brain2Input,
@@ -14,7 +18,11 @@ import type {
 } from './types';
 
 export * from './types';
-export { solveLinear1D, solveProjectile2D } from './solver';
+export {
+  solveLinear1D,
+  solveMotion2D,
+  solveProjectile2D,
+} from './solver';
 export {
   resolveFrameInfo,
   transformSolverOutputToFrame,
@@ -41,6 +49,9 @@ function solveBodyForMode(
 ): SolverOutput {
   if (mode === 'projectile_2d') {
     return solveProjectile2D(body, 9.81, sampleStep);
+  }
+  if (mode === 'relative_2d') {
+    return solveMotion2D(body, sampleStep);
   }
   return solveLinear1D(body, sampleStep);
 }
@@ -102,7 +113,6 @@ export function createBrain2Session(
     },
   };
 }
-
 
 export function runBrain2(
   input: Brain2Input,
