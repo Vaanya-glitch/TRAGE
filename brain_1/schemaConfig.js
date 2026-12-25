@@ -27,11 +27,14 @@ export const BRAIN_1_RESPONSE_SCHEMA = {
       type: "ARRAY",
       items: {
         type: "OBJECT",
-        required: ["id", "name", "velocity"],
+        required: ["id", "name", "relativeTo", "velocity"],
         properties: {
           id: { type: "STRING" },
           name: { type: "STRING" },
-          relativeTo: { type: "STRING" },
+          relativeTo: {
+            type: "STRING",
+            description: "The reference this velocity is measured against: 'ground', or the id of another body.",
+          },
           velocity: {
             type: "OBJECT",
             required: ["x", "y"],
@@ -41,6 +44,15 @@ export const BRAIN_1_RESPONSE_SCHEMA = {
             },
           },
         },
+      },
+    },
+    target: {
+      type: "OBJECT",
+      description: "For relative_2d: the body asked about and the reference body it is measured against. Both must be ids from secondaryBodies (or 'ground').",
+      required: ["body", "relativeTo"],
+      properties: {
+        body: { type: "STRING" },
+        relativeTo: { type: "STRING" },
       },
     },
     phases: {

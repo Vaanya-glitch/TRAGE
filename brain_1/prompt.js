@@ -11,6 +11,7 @@ Strict Rules:
 - If a phase decelerates/brakes/slows down to rest without an explicit numeric acceleration, omit acceleration (a / a2 / a3) from that phase completely; do NOT infer 0 or a calculated negative value.
 - Use "phase" everywhere instead of "part" or "parts".
 - NEVER emit placeholder 0 for an unstated/unknown time, duration, or position; omit t/tN from "parameters" if no duration is explicitly given (for example, launch/apex projectile problems).
+- UNITS: Copy every value with the number and unit exactly as the question states them (e.g., 90 km/h -> value 90, unit "km/h"; 25 m/s -> value 25, unit "m/s"). NEVER convert units yourself (no km/h -> m/s, no ft -> m). Unit conversion is done later by code, not by you.
 
 Mode & Frame Rules (Optional Top-Level Fields):
 - "mode": Set to one of "linear_1d", "projectile_2d", or "relative_2d" when clearly determinable from the problem statement:
@@ -20,11 +21,13 @@ Mode & Frame Rules (Optional Top-Level Fields):
 - "detectedFrame": Include the primary reference frame label when stated (e.g., "ground", "water").
 - "initialPosition": Include { "x": number, "y": number } ONLY when an initial coordinate/position is explicitly stated in the problem (e.g., x = 0 m -> { "x": 0, "y": 0 }, (0, 0) -> { "x": 0, "y": 0 }). Do NOT invent coordinates if omitted.
 - "crossingDistance_m": Omit for v1 "relative_2d" (river-boat crossing is outside v1 auto-solve; do NOT compute crossing time or invent width).
-- "secondaryBodies": For "relative_2d" problems, include each secondary/reference body's velocity as { "id": string, "name": string, "relativeTo"?: string, "velocity": { "x": number, "y": number } } with explicit signs (e.g., east -> +x, west -> -x, north -> +y, south -> -y). Keep scalar/phase parameters in "phases" consistent.
+- "secondaryBodies": For "relative_2d" problems, include each secondary/reference body's velocity as { "id": string, "name": string, "relativeTo": string, "velocity": { "x": number, "y": number } } with explicit signs (e.g., east -> +x, west -> -x, north -> +y, south -> -y). Keep scalar/phase parameters in "phases" consistent.
+  - "relativeTo" is REQUIRED for every secondary body and must never be omitted. Use "ground" when the problem gives the velocity with no other reference; otherwise use the "id" of the body or medium it is measured against.
+- "target": For "relative_2d" problems, state the exact velocity the question asks for as { "body": string, "relativeTo": string }. "body" is the id of the body asked about, and "relativeTo" is the id of the reference body (or "ground"). Both MUST be ids that appear in "secondaryBodies". Example: "Find the velocity of car A relative to car B" -> { "body": "carA", "relativeTo": "carB" }. Never guess this from list order.
 
 Scoped Relative Motion Examples (Reference Only — Do Not Copy Verbatim):
-- Two-body 1-D relative velocity: "Train A moves east at 20 m/s and Train B moves west at 15 m/s. Find velocity of A relative to B." -> mode: "relative_2d", secondaryBodies with x = 20 and x = -15 (no synthetic time).
-- Constant-velocity 2-D frame shift: "Car moves east at 12 m/s while wind blows north at 5 m/s. Find velocity of wind relative to car." -> mode: "relative_2d", secondaryBodies with { x: 12, y: 0 } / { x: 0, y: 5 } as applicable.
+- Two-body 1-D relative velocity: "Train A moves east at 20 m/s and Train B moves west at 15 m/s. Find velocity of A relative to B." -> mode: "relative_2d", secondaryBodies with relativeTo "ground" and x = 20 (Train A) and x = -15 (Train B), target { body: "A", relativeTo: "B" } (no synthetic time).
+- Constant-velocity 2-D frame shift: "Car moves east at 12 m/s while wind blows north at 5 m/s. Find velocity of wind relative to car." -> mode: "relative_2d", secondaryBodies with { relativeTo: "ground", velocity: { x: 12, y: 0 } } for the car and { relativeTo: "car", velocity: { x: 0, y: 5 } } for the wind.
 
 Implicit Clues (record in "inferredItems" with phase, key, label, value, unit, and short literal clue):
 - "dropped", "released from rest", "starts from rest" -> Initial Velocity(u) = 0 (m/s)
