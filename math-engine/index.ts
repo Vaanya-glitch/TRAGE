@@ -35,6 +35,8 @@ const DEFAULT_DISPLAY_UNITS: UnitPrefs = {
   speed: 'm/s',
 };
 
+const DEFAULT_GRAVITY = 9.81;
+
 export interface Brain2Session {
   input: Brain2Input;
   primaryOutput: SolverOutput;
@@ -45,10 +47,15 @@ export interface Brain2Session {
 function solveBodyForMode(
   body: BodyInput,
   mode: Brain2Input['mode'],
-  sampleStep = 0.05
+  sampleStep = 0.05,
+  gravity?: number
 ): SolverOutput {
   if (mode === 'projectile_2d') {
-    return solveProjectile2D(body, 9.81, sampleStep);
+    const g =
+      typeof gravity === 'number' && Number.isFinite(gravity) && gravity > 0
+        ? gravity
+        : DEFAULT_GRAVITY;
+    return solveProjectile2D(body, g, sampleStep);
   }
   if (mode === 'relative_2d') {
     return solveMotion2D(body, sampleStep);
@@ -65,13 +72,23 @@ export function createBrain2Session(
   activeFrameOverride?: FrameId,
   sampleStep = 0.05
 ): Brain2Session {
-  const primaryOutput = solveBodyForMode(input.primaryBody, input.mode, sampleStep);
+  const primaryOutput = solveBodyForMode(
+    input.primaryBody,
+    input.mode,
+    sampleStep,
+    input.gravity
+  );
 
   const observerOutputs: Record<FrameId, SolverOutput> = {};
   const availableFrames: FrameId[] = [];
 
   for (const body of input.secondaryBodies ?? []) {
-    observerOutputs[body.id] = solveBodyForMode(body, input.mode, sampleStep);
+    observerOutputs[body.id] = solveBodyForMode(
+      body,
+      input.mode,
+      sampleStep,
+      input.gravity
+    );
     availableFrames.push(body.id);
   }
 

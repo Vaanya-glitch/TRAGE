@@ -1,9 +1,11 @@
+import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { GoogleGenAI } from "@google/genai";
 import { BRAIN_1_SYSTEM_PROMPT } from "./prompt.js";
 import { BRAIN_1_RESPONSE_SCHEMA } from "./schemaConfig.js";
+import { brain1ToBrain2 } from "./brain1ToBrain2.mjs";
 
 async function callGeminiWithRetry(ai, params, maxRetries = 3) {
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
@@ -82,7 +84,6 @@ function validateHardRules(actual, expected, question = "") {
     }
   }
 
-  // Check values/units/base-keys per phase (ignoring indexing & clue wording)
   const expectedParams = expected.phases.flatMap((ph) =>
     (ph.parameters ?? []).map(
       (p) => `${ph.phase}:${baseKey(p.key)}:${p.value}:${p.unit}`
@@ -100,7 +101,6 @@ function validateHardRules(actual, expected, question = "") {
     }
   }
 
-  // Soft warning for label/symbol phrasing differences (order-independent)
   const expectedLabels = expected.phases
     .flatMap((ph) => (ph.parameters ?? []).map((p) => p.label))
     .sort();
@@ -117,7 +117,106 @@ function validateHardRules(actual, expected, question = "") {
   return { hardErrors, softWarnings };
 }
 
+function runAdapterRelative2dTests() {
+  const adapterCases = [
+    {
+      name: "1D relative velocity (Train A vs Train B)",
+      input: {
+        mode: "relative_2d",
+        detectedFrame: "ground",
+        secondaryBodies: [
+          { id: "train_a", name: "Train A", relativeTo: "ground", velocity: { x: 20, y: 0 } },
+          { id: "train_b", name: "Train B", relativeTo: "train_a", velocity: { x: -15, y: 0 } },
+        ],
+        phases: [{ phase: 1, parameters: [{ key: "t", value: 2 }] }],
+      },
+      check(out) {
+        assert.equal(out.mode, "relative_2d");
+        assert.deepEqual(out.warnings, []);
+        assert.equal(out.secondaryBodies.length, 2);
+        assert.equal(out.primaryBody.phases[0].duration, 2);
+        assert.deepEqual(out.primaryBody.phases[0].initialVelocity, { x: 5, y: 0 });
+      },
+    },
+    {
+      name: "2D frame shift (Car vs Wind)",
+      input: {
+        mode: "relative_2d",
+        detectedFrame: "ground",
+        secondaryBodies: [
+          { id: "car", name: "Car", relativeTo: "ground", velocity: { x: 12, y: 0 } },
+          { id: "wind", name: "Wind", relativeTo: "car", velocity: { x: 0, y: 5 } },
+        ],
+        phases: [{ phase: 1, parameters: [{ key: "t", value: 1 }] }],
+      },
+      check(out) {
+        assert.equal(out.mode, "relative_2d");
+        assert.ok(!out.warnings.includes("MISSING_SECONDARY_BODIES"));
+        assert.ok(!out.warnings.includes("RIVER_CROSSING_OUT_OF_V1_SCOPE"));
+        assert.deepEqual(out.primaryBody.phases[0].initialVelocity, { x: 12, y: 5 });
+      },
+    },
+    {
+      name: "Missing secondaryBodies guard",
+      input: {
+        mode: "relative_2d",
+        detectedFrame: "ground",
+        secondaryBodies: [],
+      },
+      check(out) {
+        assert.ok(out.warnings.includes("MISSING_SECONDARY_BODIES"));
+        assert.ok(out.warnings.includes("DEFAULT_DURATION_USED"));
+      },
+    },
+    {
+      name: "River-boat crossing out-of-scope guard",
+      input: {
+        mode: "relative_2d",
+        crossingDistance_m: 120,
+        secondaryBodies: [
+          { id: "river", name: "River", relativeTo: "ground", velocity: { x: 3, y: 0 } },
+          { id: "boat", name: "Boat", relativeTo: "river", velocity: { x: 0, y: 5 } },
+        ],
+      },
+      check(out) {
+        assert.ok(out.warnings.includes("RIVER_CROSSING_OUT_OF_V1_SCOPE"));
+      },
+    },
+    {
+      name: "Non-positive duration guard",
+      input: {
+        mode: "relative_2d",
+        secondaryBodies: [
+          { id: "car", name: "Car", relativeTo: "ground", velocity: { x: 10, y: 0 } },
+          { id: "wind", name: "Wind", relativeTo: "car", velocity: { x: 0, y: 4 } },
+        ],
+        phases: [{ phase: 1, parameters: [{ key: "t", value: 0 }] }],
+      },
+      check(out) {
+        assert.ok(
+          out.warnings.some((w) => w.includes("Ignored non-positive/invalid duration"))
+        );
+      },
+    },
+  ];
+
+  let passed = 0;
+  console.log(`Running ${adapterCases.length} offline relative_2d adapter checks...\n`);
+
+  for (const c of adapterCases) {
+    const out = brain1ToBrain2(c.input, { problemId: c.name });
+    c.check(out);
+    passed++;
+    console.log(`PASS - ${c.name}`, { warnings: out.warnings });
+  }
+
+  console.log("--------------------------------------------------\n");
+  return { passed, total: adapterCases.length };
+}
+
 async function runDryTests() {
+  const adapterResult = runAdapterRelative2dTests();
+
   console.log(`Running ${cases.length} dry-run cases for Brain 1...\n`);
   let passedCount = 0;
 
@@ -158,10 +257,16 @@ async function runDryTests() {
     console.log("--------------------------------------------------\n");
   }
 
-  console.log(`Summary: ${passedCount}/${cases.length} passed.`);
+  console.log(
+    `Summary: dry-run ${passedCount}/${cases.length} passed, adapter ${adapterResult.passed}/${adapterResult.total} passed.`
+  );
+
+  if (passedCount < cases.length || adapterResult.passed < adapterResult.total) {
+    process.exitCode = 1;
+  }
 }
 
 runDryTests().catch((err) => {
   console.error("Test runner failed:", err);
   process.exit(1);
-});cd
+});

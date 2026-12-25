@@ -177,3 +177,14 @@ export interface Brain2Result {
   displayUnits: UnitPrefs;
   highlightedValues: Partial<Record<TargetMetric, number | Vec2>>;
 }
+export interface Brain2Input {
+  problemId: string;
+  mode: MotionMode;
+  detectedFrame: FrameId | null;
+  primaryBody: BodyInput;
+  secondaryBodies?: BodyInput[];
+  targets: TargetMetric[];
+  displayUnits?: UnitPrefs;
+  rawLabel?: string;
+  gravity?: number;
+}

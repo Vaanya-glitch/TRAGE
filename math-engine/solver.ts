@@ -9,6 +9,14 @@ import type {
 } from './types';
 
 const EPS = 1e-9;
+const DEFAULT_GRAVITY = 9.81;
+
+function resolveGravity(gravity?: number): number {
+  if (typeof gravity === 'number' && Number.isFinite(gravity) && gravity > 0) {
+    return gravity;
+  }
+  return DEFAULT_GRAVITY;
+}
 
 function dot(a: Vec2, b: Vec2): number {
   return a.x * b.x + a.y * b.y;
@@ -402,14 +410,15 @@ export function solveMotion2D(
 
 export function solveProjectile2D(
   body: BodyInput,
-  gravity = 9.81,
+  gravity = DEFAULT_GRAVITY,
   sampleStep = 0.05
 ): SolverOutput {
+  const g = resolveGravity(gravity);
   const firstPhase = body.phases[0];
   const uVec: Vec2 = firstPhase?.initialVelocity ?? { x: 0, y: 0 };
   const acc: Vec2 = {
     x: firstPhase?.acceleration.x ?? 0,
-    y: -Math.abs(gravity),
+    y: -g,
   };
   const origin: Vec2 = { ...body.initialPosition };
 
