@@ -12,8 +12,22 @@ type Brain1Phase = {
   parameters: Brain1Parameter[];
 };
 
+type Brain1Body = {
+  id: string;
+  name?: string;
+  relativeTo?: string;
+  velocity?: { x?: number | string; y?: number | string };
+};
+
+type Brain1Target = {
+  body: string;
+  relativeTo: string;
+};
+
 export type Brain1Response = {
-  phases: Brain1Phase[];
+  phases?: Brain1Phase[];
+  secondaryBodies?: Brain1Body[];
+  target?: Brain1Target | null;
   inferredItems?: Array<{
     phase: number;
     key: string;
@@ -48,11 +62,82 @@ function toFiniteNumber(val: string | number): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function mapRelativeMotion(brain1Result: Brain1Response): ExtractionPayload | null {
+  const bodies = brain1Result.secondaryBodies ?? [];
+  if (bodies.length === 0) return null;
+
+  // Turn a body id into the name the user wrote (e.g. "carB" -> "Car B").
+  const nameOf = (id?: string | null): string => {
+    if (!id) return 'ground';
+    const body = bodies.find((b) => b.id === id);
+    return (body?.name ?? id).trim();
+  };
+
+  const vals = bodies.map((b) => ({
+    body: b,
+    vx: toFiniteNumber(b.velocity?.x ?? 0) ?? 0,
+    vy: toFiniteNumber(b.velocity?.y ?? 0) ?? 0,
+  }));
+  const is2D = vals.some((v) => v.vy !== 0);
+
+  const params: ParameterItem[] = [];
+  for (const { body, vx, vy } of vals) {
+    const name = nameOf(body.id);
+    const ref = nameOf(body.relativeTo);
+
+    if (is2D) {
+      // Always show both components, so a zero component is visible too.
+      params.push({
+        key: `vx_${body.id}`,
+        label: `${name}: east–west, relative to ${ref}`,
+        value: vx,
+        unit: 'm/s',
+      });
+      params.push({
+        key: `vy_${body.id}`,
+        label: `${name}: north–south, relative to ${ref}`,
+        value: vy,
+        unit: 'm/s',
+      });
+    } else {
+      params.push({
+        key: `vx_${body.id}`,
+        label: `${name}: velocity, relative to ${ref}`,
+        value: vx,
+        unit: 'm/s',
+      });
+    }
+  }
+
+  const target = brain1Result.target;
+  const questionText = target
+    ? `Find ${nameOf(target.body)} relative to ${nameOf(target.relativeTo)}`
+    : 'Relative motion';
+  const signNote = is2D ? '  (+ = east / north, − = west / south)' : '';
+
+  return {
+    parts: [
+      {
+        partLabel: 'RELATIVE',
+        title: `${questionText}${signNote}`,
+        params,
+      },
+    ],
+  };
+}
+
 export function mapBrain1ToConfirmationPayload(
   brain1Result: Brain1Response,
   options: MapperOptions = {},
 ): ExtractionPayload | null {
-  if (!brain1Result || !Array.isArray(brain1Result.phases) || brain1Result.phases.length === 0) {
+  if (!brain1Result) return null;
+
+  // Relative motion: Brain 1 returns secondaryBodies + target, not phases.
+  if (Array.isArray(brain1Result.secondaryBodies) && brain1Result.secondaryBodies.length > 0) {
+    return mapRelativeMotion(brain1Result);
+  }
+
+  if (!Array.isArray(brain1Result.phases) || brain1Result.phases.length === 0) {
     return null;
   }
 

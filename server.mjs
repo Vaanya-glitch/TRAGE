@@ -10,13 +10,13 @@ app.use(express.json());
 app.post("/api/extract-brain1", async (req, res) => {
   const startMs = Date.now();
   try {
-    const { problemText } = req.body || {};
+    const { problemText, mode } = req.body || {};
     if (!problemText || !String(problemText).trim()) {
       return res.status(400).json({ error: "problemText is required" });
     }
 
     const cleanText = String(problemText).trim();
-    const result = await extractBrain1FromQuestion(cleanText);
+    const result = await extractBrain1FromQuestion(cleanText, { mode });
     const elapsedMs = Date.now() - startMs;
 
     console.log(`[Brain 1] ${elapsedMs}ms | phases=${result?.phases?.length ?? 0}`);

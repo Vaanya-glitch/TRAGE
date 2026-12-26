@@ -32,6 +32,7 @@ type NormalizedPart = {
 type ConfirmationCardProps = {
   status: CardStatus;
   data: ExtractionPayload;
+  errorMessage?: string | null;
   onConfirm?: (confirmedParts: Record<string, Record<string, string>>) => void;
 };
 
@@ -96,6 +97,7 @@ function normalizePayload(data: ExtractionPayload): NormalizedPart[] {
 export function ConfirmationCard({
   status,
   data,
+  errorMessage,
   onConfirm,
 }: ConfirmationCardProps) {
   const parts = useMemo(() => normalizePayload(data), [data]);
@@ -165,20 +167,25 @@ export function ConfirmationCard({
 
   return (
     <section
-      className="rounded-xl border border-slate-700 bg-slate-900/70 p-4 text-slate-100"
+      className="flex h-full min-h-[22rem] flex-col rounded-2xl border-2 border-white/40 bg-gradient-to-b from-slate-900 via-slate-900/90 to-[#0b111e] p-5 text-slate-100 shadow-xl"
       aria-label="Confirmation Card"
     >
-      {/* Top Row: Confirmation Card | PART-X | Confirm */}
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-base font-semibold">Confirmation Card</h3>
+      {/* Title and helper text, centered */}
+      <div className="flex flex-col items-center gap-1 text-center">
+        <h3 className="w-full text-center text-2xl font-bold text-slate-100">
+          Confirmation Card
+        </h3>
+      </div>
 
-        {status === 'ready' && currentPart && (
+      {/* Scrollable middle: the rows and parameters, so the warning stays at the bottom */}
+      <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+      {/* Ready row: PART label on the left, Confirm on the right */}
+      {status === 'ready' && currentPart && (
+        <div className="mt-3 flex items-center justify-between gap-2">
           <span className="rounded-md border border-cyan-400/50 bg-cyan-500/15 px-2.5 py-0.5 text-xs font-bold tracking-wider text-cyan-300">
             {currentPart.partLabel}
           </span>
-        )}
 
-        {status === 'ready' && parts.length > 0 && (
           <button
             type="button"
             onClick={handleConfirm}
@@ -187,14 +194,14 @@ export function ConfirmationCard({
           >
             Confirm
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
-      {/* Idle & Working Helper Text */}
-      {(status === 'idle' || status === 'working') && (
-        <p className="mt-2 font-bold text-slate-100">
-          Edit the values if you find Trage detect it wrong
-        </p>
+      {/* Error message: shown instead of a blank card when the request fails */}
+      {status === 'idle' && errorMessage && (
+        <div className="mt-3 rounded-lg border border-amber-400/50 bg-amber-500/10 p-4 text-center text-sm font-semibold text-amber-200">
+          {errorMessage}
+        </div>
       )}
 
       {/* Working Indicator */}
@@ -302,6 +309,17 @@ export function ConfirmationCard({
           )}
         </div>
       )}
+      </div>
+
+      {/* Warning line, pinned to the bottom of the card */}
+      <p className="mt-auto pt-4 text-center">
+        <span
+          className="inline-block whitespace-nowrap text-[10px] font-semibold italic text-yellow-300"
+          style={{ transform: 'skewX(-12deg)' }}
+        >
+          * CHECK THE VALUES. IF ANYTHING IS WRONG, CHANGE IT.
+        </span>
+      </p>
     </section>
   );
 }

@@ -84,7 +84,7 @@ export function normalizePhaseTimeSymbols(payload) {
   return payload;
 }
 
-async function callGeminiWithRetry(params, maxRetries = 2) {
+async function callGeminiWithRetry(params, maxRetries = 3) {
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
       return await ai.models.generateContent(params);
@@ -102,16 +102,25 @@ async function callGeminiWithRetry(params, maxRetries = 2) {
       }
 
       const jitterMs = Math.floor(Math.random() * 250);
-      const delayMs = attempt * 1000 + jitterMs;
+      const delayMs = attempt * 2000 + jitterMs;
       await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
   }
 }
 
-export async function extractBrain1FromQuestion(question) {
+// Mode is a HINT from the user's button choice, not a rule. Brain 1 still
+// overrides it when the question clearly describes a different kind of motion.
+const ALLOWED_MODE_HINTS = ["linear_1d", "projectile_2d", "relative_2d"];
+
+export async function extractBrain1FromQuestion(question, options = {}) {
+  const modeHint = ALLOWED_MODE_HINTS.includes(options.mode) ? options.mode : null;
+  const contents = modeHint
+    ? `${question}\n\n[User-selected mode: ${modeHint}. Use it unless the question clearly describes a different kind of motion.]`
+    : question;
+
   const response = await callGeminiWithRetry({
     model: "gemini-3.5-flash-lite",
-    contents: question,
+    contents,
     config: {
       systemInstruction: BRAIN_1_SYSTEM_PROMPT,
       responseMimeType: "application/json",
