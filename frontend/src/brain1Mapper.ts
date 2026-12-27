@@ -28,6 +28,7 @@ export type Brain1Response = {
   phases?: Brain1Phase[];
   secondaryBodies?: Brain1Body[];
   target?: Brain1Target | null;
+  crossingDistance_m?: number | string | null;
   inferredItems?: Array<{
     phase: number;
     key: string;
@@ -124,6 +125,62 @@ function mapRelativeMotion(brain1Result: Brain1Response): ExtractionPayload | nu
       },
     ],
   };
+}
+
+/**
+ * Returns a short reason when the question is outside what the system solves
+ * for now, or null when it is in scope. Only relative motion is checked here.
+ */
+export type DetectedMode = 'linear_1d' | 'projectile_2d' | 'relative_2d';
+
+// Which kind of motion Brain 1's answer describes.
+export function detectMode(brain1Result: Brain1Response): DetectedMode {
+  if ((brain1Result?.secondaryBodies ?? []).length > 0) return 'relative_2d';
+  const keys = (brain1Result?.phases ?? []).flatMap((p) => (p.parameters ?? []).map((x) => x.key));
+  if (keys.some((k) => k === 'theta' || k === 'g')) return 'projectile_2d';
+  return 'linear_1d';
+}
+
+export function getOutOfScopeReason(brain1Result: Brain1Response, problemText = ''): string | null {
+  const bodies = brain1Result?.secondaryBodies ?? [];
+  if (bodies.length === 0) return null; // not a relative-motion answer
+
+  if (brain1Result.crossingDistance_m !== undefined && brain1Result.crossingDistance_m !== null) {
+    return 'River crossing questions are not supported yet.';
+  }
+
+  const ids = new Set(bodies.map((b) => b.id));
+  const target = brain1Result.target;
+  if (!target || !ids.has(target.body)) {
+    return 'The question must ask for one body relative to another body.';
+  }
+  // A plain "speed of A" question is not a relative question, even if Brain 1
+  // filled in "ground" as the reference. Only accept ground as a reference
+  // when the question itself says "relative".
+  if (target.relativeTo === 'ground' && !/relative/i.test(problemText)) {
+    return 'This question does not ask for a velocity relative to another body. Try the 1-D mode.';
+  }
+  if (target.relativeTo !== 'ground' && !ids.has(target.relativeTo)) {
+    return 'The reference body in the question is not clear.';
+  }
+
+  // Each body must reach "ground" through known bodies (no unknown or circular links).
+  for (const body of bodies) {
+    let current: Brain1Body | undefined = body;
+    const seen = new Set<string>();
+    while (current && current.relativeTo && current.relativeTo !== 'ground') {
+      if (seen.has(current.id)) {
+        return 'Two bodies depend on each other, so the motion is not clear.';
+      }
+      seen.add(current.id);
+      current = bodies.find((b) => b.id === current!.relativeTo);
+      if (!current) {
+        return 'A reference body in the question is not clear.';
+      }
+    }
+  }
+
+  return null;
 }
 
 export function mapBrain1ToConfirmationPayload(

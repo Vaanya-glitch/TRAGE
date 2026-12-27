@@ -319,7 +319,7 @@ function buildRelativeInput({
     problemId,
     mode: "relative_2d",
     detectedFrame: frame,
-    targets: options.targets ?? ["relative_velocity", "displacement"],
+    targets: options.targets ?? ["relative_velocity"],
     primaryBody: {
       id: primaryId,
       label: primaryRaw?.name ?? primaryId,

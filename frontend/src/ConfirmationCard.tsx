@@ -33,6 +33,7 @@ type ConfirmationCardProps = {
   status: CardStatus;
   data: ExtractionPayload;
   errorMessage?: string | null;
+  modeNotice?: string | null;
   onConfirm?: (confirmedParts: Record<string, Record<string, string>>) => void;
 };
 
@@ -98,6 +99,7 @@ export function ConfirmationCard({
   status,
   data,
   errorMessage,
+  modeNotice,
   onConfirm,
 }: ConfirmationCardProps) {
   const parts = useMemo(() => normalizePayload(data), [data]);
@@ -176,6 +178,13 @@ export function ConfirmationCard({
           Confirmation Card
         </h3>
       </div>
+
+      {/* Mode notice: shown when the question looks like a different mode than the one chosen */}
+      {status === 'ready' && modeNotice && (
+        <div className="mt-3 rounded-lg border border-cyan-400/50 bg-cyan-500/10 p-3 text-center text-xs font-semibold text-cyan-200">
+          {modeNotice}
+        </div>
+      )}
 
       {/* Scrollable middle: the rows and parameters, so the warning stays at the bottom */}
       <div className="min-h-0 flex-1 overflow-y-auto pr-1">

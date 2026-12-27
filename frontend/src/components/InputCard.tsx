@@ -23,7 +23,7 @@ export const InputCard: React.FC<InputCardProps> = ({
           value={problemText}
           onChange={(e) => onProblemTextChange(e.target.value)}
           rows={4}
-          placeholder="Enter or paste a 1D motion, projectile, river-boat, or rain-man kinematics problem..."
+          placeholder="Enter or paste one kinematics question, e.g. a 1-D motion, a projectile, or the velocity of one body relative to another..."
           className="w-full rounded-xl bg-[#0b111e] border border-slate-800 focus:border-cyan-400/60 focus:outline-none p-3.5 text-sm text-slate-100 placeholder:text-slate-500"
         />
         <p className="text-[11px] text-slate-400 text-center">Enter only one question at a time</p>
